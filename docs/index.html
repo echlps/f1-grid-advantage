@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- This file is the whole website. GitHub Pages serves it from the docs/ folder. -->
+<html lang="en">
+<head>
+  <!-- meta charset: lets the browser show special characters (like ² and ≈) correctly -->
+  <meta charset="UTF-8">
+  <!-- viewport: makes the page readable on phones -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- title: the text in the browser tab -->
+  <title>Does the grid decide the race? | F1 project</title>
+
+  <!-- CSS = the styling (fonts, colours, spacing). Everything between <style> tags. -->
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      max-width: 900px;          /* keeps lines from getting too wide to read */
+      margin: 40px auto;         /* centres the page */
+      padding: 0 20px;
+      line-height: 1.6;
+      color: #222;
+    }
+    h1 { color: #c00; }          /* F1 red for the main title */
+    h2 { border-bottom: 2px solid #ddd; padding-bottom: 4px; margin-top: 40px; }
+    img { width: 100%; border: 1px solid #ddd; margin: 10px 0; }
+    table { border-collapse: collapse; margin: 10px 0; }
+    th, td { border: 1px solid #ccc; padding: 6px 12px; text-align: center; }
+    th { background: #f2f2f2; }
+    .box {                       /* the highlighted "main finding" box */
+      background: #fff4f4;
+      border-left: 5px solid #c00;
+      padding: 12px 16px;
+    }
+    footer { margin-top: 50px; font-size: 0.9em; color: #666; }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== TITLE ===== -->
+  <h1>Does the grid decide the race?</h1>
+  <p><em>Project Advanced Math. Andrii Shavuliak, VUB, 2026.</em></p>
+
+  <!-- ===== QUESTION ===== -->
+  <h2>1. The question</h2>
+  <p>
+    How strongly does starting position determine the race result in Formula 1,
+    and did this change after the 2022 regulations?
+  </p>
+  <p>
+    The 2022 rules introduced "ground effect" cars, designed to follow each other
+    more closely and make overtaking easier. If they worked, starting position
+    should matter <strong>less</strong> after 2022.
+  </p>
+
+  <!-- ===== DATA ===== -->
+  <h2>2. The data</h2>
+  <ul>
+    <li><strong>Source:</strong> Kaggle, "Formula 1 World Championship (1950-2024)" by Rohan Rao.
+        Files used: <code>results.csv</code> (one row per driver per race) and <code>races.csv</code> (the year of each race).</li>
+    <li><strong>Seasons:</strong> 2014-2024, split into two eras:
+        hybrid (2014-2021) and ground effect (2022-2024).</li>
+    <li><strong>Cleaning:</strong> removed pit-lane starts (grid = 0), because they are not a real grid position.</li>
+  </ul>
+
+  <!-- ===== ANALYSIS 1 ===== -->
+  <h2>3. Analysis 1: linear regression</h2>
+  <p>
+    <strong>Question:</strong> for drivers who finish, how many places does each grid position cost?<br>
+    <strong>Model:</strong> finishing position = intercept + slope × grid position.
+    Drivers who did not finish are excluded, because they have no finishing position.
+  </p>
+
+  <table>
+    <tr><th>Era</th><th>Slope</th><th>R²</th></tr>
+    <tr><td>Hybrid (2014-2021)</td><td>0.64</td><td>0.57</td></tr>
+    <tr><td>Ground effect (2022-2024)</td><td>0.67</td><td>0.53</td></tr>
+  </table>
+
+  <p>
+    Each grid place further back costs about <strong>0.65 finishing places</strong> on average.
+    Grid position explains about <strong>55%</strong> of the variation in results;
+    the rest is pace, strategy, crashes and luck.
+  </p>
+  <!-- The figure. src = the PNG file next to this page in docs/ -->
+  <img src="fig1_linear.png" alt="Figure 1: grid position vs average finishing position, per era">
+
+  <!-- ===== ANALYSIS 2 ===== -->
+  <h2>4. Analysis 2: logistic regression</h2>
+  <p>
+    <strong>Question:</strong> how does the chance of a podium (top 3) change with grid position?<br>
+    <strong>Model:</strong> logistic regression, which fits an S-curve that always stays between 0% and 100%.
+    A straight line would predict impossible values, such as negative probabilities at the back of the grid.
+    All starters are included; a DNF counts as "no podium".
+  </p>
+
+  <table>
+    <tr><th>Era</th><th>Odds ratio</th><th>P(podium) grid 1</th><th>grid 5</th><th>grid 10</th></tr>
+    <tr><td>Hybrid (2014-2021)</td><td>0.60</td><td>74%</td><td>27%</td><td>3%</td></tr>
+    <tr><td>Ground effect (2022-2024)</td><td>0.62</td><td>72%</td><td>27%</td><td>3%</td></tr>
+  </table>
+
+  <p>
+    Each grid place further back multiplies the odds of a podium by about <strong>0.6</strong>,
+    a cut of about 40%. The chance drops fast at the front of the grid and is close to zero
+    from grid 10 onwards.
+  </p>
+  <img src="fig2_logistic.png" alt="Figure 2: grid position vs chance of a podium, per era">
+
+  <!-- ===== FINDINGS ===== -->
+  <h2>5. Main finding</h2>
+  <div class="box">
+    The two eras are almost identical: slope 0.64 vs 0.67, odds ratio 0.60 vs 0.62.
+    The 2022 rules did <strong>not</strong> noticeably change how much the starting grid decides the result.
+  </div>
+
+  <!-- ===== LIMITATIONS ===== -->
+  <h2>6. Limitations</h2>
+  <ul>
+    <li><strong>Prediction, not cause.</strong> Grid position is not random: the fastest cars qualify at the front.
+        So the models show how strongly the grid <em>predicts</em> the result, but cannot separate the advantage
+        of the starting position itself from simply having the fastest car.</li>
+    <li><strong>Less data after 2022.</strong> Only 3 seasons (about 66 starts per grid slot), against 8 seasons before.
+        One podium more or less moves a dot in Figure 2 by about 1.5%.</li>
+    <li><strong>Model shape.</strong> The front row does better than both models predict
+        (pole: about 80% real podium rate vs 72-74% predicted), and the straight line overshoots at the back of the grid.</li>
+  </ul>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    Code, data and figures:
+    <a href="https://github.com/echlps/f1-grid-advantage">github.com/echlps/f1-grid-advantage</a>
+  </footer>
+
+</body>
+</html>
